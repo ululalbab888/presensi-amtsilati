@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presensi Siswa MI Nurul Islam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .hover-scale { transition: transform 0.2s; }
+        .hover-scale:hover { transform: scale(1.02); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4 card-shadow">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-school text-white text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800">Login Sistem Presensi</h2>
+                <p class="text-gray-600 mt-2">MI Nurul Islam</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Pilih Role</label>
+                    <select id="roleSelect" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Pilih Role</option>
+                        <option value="admin">Admin</option>
+                        <option value="guru">Guru</option>
+                        <option value="wali">Wali Murid</option>
+                    </select>
+                </div>
+                
+                <div id="passwordField" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="passwordInput" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Masukkan password">
+                </div>
+                
+                <button onclick="login()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 rounded-lg font-medium hover:from-blue-600 hover:to-purple-700 transition-all">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Login
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="mainContent" class="hidden">
+        <!-- Header -->
+        <header class="gradient-bg text-white py-8">
+            <div class="container mx-auto px-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                            <i class="fas fa-school text-3xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold">Presensi Siswa MI Nurul Islam</h1>
+                            <p class="text-lg opacity-90">Program Amtsilati Unggulan</p>
+                            <p class="text-sm opacity-80">Tahun Ajaran 2025/2026</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm opacity-80">Login sebagai: <span id="userRole" class="font-semibold"></span></p>
+                        <button onclick="logout()" class="mt-2 px-4 py-2 bg-white bg-opacity-20 rounded-lg hover:bg-opacity-30 transition-all">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="container mx-auto px-4 py-8">
+            <!-- Input Form (Hidden for Wali Murid) -->
+            <div id="inputSection" class="mb-8">
+                <div class="bg-white rounded-xl card-shadow p-6 hover-scale">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-edit text-blue-500 mr-3"></i>Input Presensi
+                    </h2>
+                    
+                    <form id="presensiForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Tanggal</label>
+                            <input type="date" id="tanggal" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Nama Siswa</label>
+                            <select id="namaSiswa" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Siswa</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Program</label>
+                            <select id="program" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Program</option>
+                                <option value="Amtsilati Jilid 1">Amtsilati Jilid 1</option>
+                                <option value="Amtsilati Jilid 2">Amtsilati Jilid 2</option>
+                                <option value="Amtsilati Jilid 3">Amtsilati Jilid 3</option>
+                                <option value="Amtsilati Jilid 4">Amtsilati Jilid 4</option>
+                                <option value="Amtsilati Jilid 5">Amtsilati Jilid 5</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Presensi</label>
+                            <select id="presensi" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Status</option>
+                                <option value="Hadir">Hadir</option>
+                                <option value="Sakit">Sakit</option>
+                                <option value="Izin">Izin</option>
+                                <option value="Tanpa Keterangan">Tanpa Keterangan</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Setoran</label>
+                            <select id="setoran" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Status</option>
+                                <option value="Setoran">Setoran</option>
+                                <option value="Tidak Setoran">Tidak Setoran</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Tahsin "Makhorijul Huruf"</label>
+                            <select id="makhorijul" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Nilai</option>
+                                <option value="0">0 - Tidak hadir/sakit/tanpa keterangan</option>
+                                <option value="1">1 - Salah hampir semua makhraj</option>
+                                <option value="2">2 - Banyak kesalahan dalam makhraj</option>
+                                <option value="3">3 - Cukup, masih ada beberapa kesalahan</option>
+                                <option value="4">4 - Hampir sempurna, sedikit kesalahan</option>
+                                <option value="5">5 - Makhraj tepat dan jelas</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Tahsin "Tajwid"</label>
+                            <select id="tajwid" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+                                <option value="">Pilih Nilai</option>
+                                <option value="0">0 - Tidak hadir/sakit/tanpa keterangan</option>
+                                <option value="1">1 - Tidak menerapkan kaidah tajwid sama sekali</option>
+                                <option value="2">2 - Menerapkan sebagian kecil kaidah tajwid</option>
+                                <option value="3">3 - Cukup, menerapkan sebagian besar kaidah</option>
+                                <option value="4">4 - Hampir sempurna, sedikit kesalahan</option>
+                                <option value="5">5 - Tajwid sangat baik dan konsisten</option>
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2 lg:col-span-3">
+                            <button type="submit" class="w-full md:w-auto px-8 py-3 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg font-medium hover:from-green-600 hover:to-blue-600 transition-all">
+                                <i class="fas fa-save mr-2"></i>Kirim Data
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Student Management (Admin Only) -->
+            <div id="studentManagement" class="mb-8 hidden">
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-users text-purple-500 mr-3"></i>Kelola Siswa
+                    </h3>
+                    <div class="flex flex-wrap gap-4 mb-4">
+                        <input type="text" id="newStudentName" placeholder="Nama Siswa Baru" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="newStudentClass" placeholder="Kelas (contoh: 1A)" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <button onclick="addStudent()" class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-all">
+                            <i class="fas fa-plus mr-2"></i>Tambah Siswa
+                        </button>
+                    </div>
+                    <div id="studentList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <!-- Search and Filter -->
+            <div class="bg-white rounded-xl card-shadow p-6 mb-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-search text-orange-500 mr-3"></i>Pencarian & Filter
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" id="searchInput" placeholder="Cari nama siswa..." class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <select id="filterProgram" class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Semua Program</option>
+                        <option value="Amtsilati Jilid 1">Amtsilati Jilid 1</option>
+                        <option value="Amtsilati Jilid 2">Amtsilati Jilid 2</option>
+                        <option value="Amtsilati Jilid 3">Amtsilati Jilid 3</option>
+                        <option value="Amtsilati Jilid 4">Amtsilati Jilid 4</option>
+                        <option value="Amtsilati Jilid 5">Amtsilati Jilid 5</option>
+                    </select>
+                    <div class="flex gap-2">
+                        <button onclick="exportToPDF()" class="flex-1 px-4 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all">
+                            <i class="fas fa-file-pdf mr-2"></i>PDF
+                        </button>
+                        <button onclick="exportToExcel()" class="flex-1 px-4 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-all">
+                            <i class="fas fa-file-excel mr-2"></i>Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="bg-white rounded-xl card-shadow overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                        <i class="fas fa-table text-indigo-500 mr-3"></i>Rekapitulasi Presensi
+                    </h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Siswa</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Presensi</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Setoran</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Makhorijul Huruf</th>
+                                <th class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tajwid</th>
+                                <th id="actionColumn" class="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTable" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let currentUser = null;
+        let presensiData = JSON.parse(localStorage.getItem('presensiData')) || [];
+        let siswaList = JSON.parse(localStorage.getItem('siswaList')) || [
+            'Kinara Nafasya Prabowo 1B', 'Meyra Chayra Ash-Shiddiqi 1C', 'Naziya Itsnal Muna 3A', 
+            'Arini Husna Zida 3B', 'Luthfia Zalfa Hasna 3B', 'Mulaika Rayyana Firdaus 3B',
+            'Nihlatul Husna 3C', 'Arzan Hanif Novian 3C', 'Nayla Anindita 3C', 'Myesha Adeeva Afsheen 4A',
+            'Yusuf Syafiq Azzaahir 4A', 'Maliha Zahrotul Adzkiya 4A', 'Syathir Zidan Wibowo 4A',
+            'Azarina Nisha Ardany 4B', 'Allendra Rafif Pratama 4B', 'Atha Thirfa Azizah 4B',
+            'Rifqie Zhafran Al-Fattah 4B', 'Firsa Aulia Ardhani 4B', 'Nabila Hajar Syarifah 4B',
+            'Shaquille Gibran Athabrani Hanief 4B', 'Aqilla Yolanda 4B', 'Muhammad Ibni Abqori 4C',
+            'Fatimah Khansa Salsabila 4C', 'Aretha Farra Shahia 4C', 'Noora Aqila Labiba 4C',
+            'Adeeva Afsheen Faranisya 4C', 'Syifa Sauqiya 4D', 'Zaidan Luthfi Febrian 4D',
+            'Azfi Raicha Faradhise 4D', 'Alena Shakila Meliano 4D', 'Faizeti Ismah Diana 4D',
+            'Keanu Alfarisi 5A', 'Najwa Earlyta Salsabila 5A', 'Fadhil Al Zaidan Fajar 5A',
+            'Aqila Mamlaatun Ni\'mah 5A', 'Naila Kirana Supriyanto 5A', 'Alisha Maliha Naura 5B',
+            'Talita Hasna Humaira 5B', 'Alta Alexi Hambada 5B', 'Zahra Zhafira Ichsan 5B',
+            'Wafda Khalilatuna Fadhlan 5B', 'Jihan Safia Khairunnisa 5C', 'Azkiya Ainun Mahya 5D',
+            'Nisrina Qurratu\'ain 5D', 'Alden Baskoro Jati 5D', 'Azka Salsabila Riyanto 5D',
+            'Dean Nikka Agastya 6A', 'Dzulfiqar Ismunadi 6A', 'Arfan Hashif Febrian 6A',
+            'Alya Diane Lofa 6A', 'Nizam Aqila Dwi Pranaja 6A', 'Muhammad Al Fath 6B',
+            'Hisanah Alma Fathaniah 6B', 'Aisha Yuha Syauqia 6B', 'Keyla Putri Salsabilla 6B',
+            'Sofia Farhana 6B', 'Amirah Khadijah Mahardika 6B', 'Aqeela Hanan 6C',
+            'Aqila Qamira Zahwa Assyifa 6C', 'Amira Tsaqifa Machfud 6C', 'M Alaik Rokhmat Wutsqon 6D',
+            'Nabila Anadinda Azzahra 6D', 'Muhammad Wifaqul \'Azmi 6D', 'Aqeela Naura Maheswari 6D',
+            'Ayrilyn Shafa Bellvania 6D', 'A. Sultan Nazirul Asyrofi Danish S 6D', 'Nada Aisyah Zhafira 6D',
+            'Nafilatus Sholiha 6D'
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            populateStudentSelect();
+            setupEventListeners();
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+        });
+
+        // Login System
+        document.getElementById('roleSelect').addEventListener('change', function() {
+            const role = this.value;
+            const passwordField = document.getElementById('passwordField');
+            
+            if (role === 'admin' || role === 'guru') {
+                passwordField.classList.remove('hidden');
+            } else {
+                passwordField.classList.add('hidden');
+            }
+        });
+
+        function login() {
+            const role = document.getElementById('roleSelect').value;
+            const password = document.getElementById('passwordInput').value;
+            
+            if (!role) {
+                alert('Pilih role terlebih dahulu!');
+                return;
+            }
+            
+            if (role === 'admin' && password !== 'admin8') {
+                alert('Password admin salah!');
+                return;
+            }
+            
+            if (role === 'guru' && password !== 'amtsilati') {
+                alert('Password guru salah!');
+                return;
+            }
+            
+            currentUser = role;
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+            document.getElementById('userRole').textContent = role.charAt(0).toUpperCase() + role.slice(1);
+            
+            setupUserInterface();
+            renderTable();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('loginModal').classList.remove('hidden');
+            document.getElementById('mainContent').classList.add('hidden');
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('roleSelect').value = '';
+            document.getElementById('passwordField').classList.add('hidden');
+        }
+
+        function setupUserInterface() {
+            const inputSection = document.getElementById('inputSection');
+            const studentManagement = document.getElementById('studentManagement');
+            const actionColumn = document.getElementById('actionColumn');
+            
+            if (currentUser === 'wali') {
+                inputSection.classList.add('hidden');
+                actionColumn.classList.add('hidden');
+            } else {
+                inputSection.classList.remove('hidden');
+                actionColumn.classList.remove('hidden');
+            }
+            
+            if (currentUser === 'admin') {
+                studentManagement.classList.remove('hidden');
+                renderStudentList();
+            } else {
+                studentManagement.classList.add('hidden');
+            }
+        }
+
+        // Student Management
+        function populateStudentSelect() {
+            const select = document.getElementById('namaSiswa');
+            select.innerHTML = '<option value="">Pilih Siswa</option>';
+            
+            siswaList.forEach(siswa => {
+                const option = document.createElement('option');
+                option.value = siswa;
+                option.textContent = siswa;
+                select.appendChild(option);
+            });
+        }
+
+        function addStudent() {
+            const name = document.getElementById('newStudentName').value.trim();
+            const kelas = document.getElementById('newStudentClass').value.trim();
+            
+            if (!name || !kelas) {
+                alert('Nama dan kelas harus diisi!');
+                return;
+            }
+            
+            const fullName = `${name} ${kelas}`;
+            if (siswaList.includes(fullName)) {
+                alert('Siswa sudah ada dalam daftar!');
+                return;
+            }
+            
+            siswaList.push(fullName);
+            siswaList.sort();
+            localStorage.setItem('siswaList', JSON.stringify(siswaList));
+            
+            populateStudentSelect();
+            renderStudentList();
+            
+            document.getElementById('newStudentName').value = '';
+            document.getElementById('newStudentClass').value = '';
+            
+            alert('Siswa berhasil ditambahkan!');
+        }
+
+        function removeStudent(studentName) {
+            if (confirm(`Hapus siswa ${studentName}?`)) {
+                siswaList = siswaList.filter(s => s !== studentName);
+                localStorage.setItem('siswaList', JSON.stringify(siswaList));
+                populateStudentSelect();
+                renderStudentList();
+                alert('Siswa berhasil dihapus!');
+            }
+        }
+
+        function renderStudentList() {
+            const container = document.getElementById('studentList');
+            container.innerHTML = '';
+            
+            siswaList.forEach(siswa => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg';
+                div.innerHTML = `
+                    <span class="text-sm font-medium">${siswa}</span>
+                    <button onclick="removeStudent('${siswa}')" class="text-red-500 hover:text-red-700">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Form Handling
+        function setupEventListeners() {
+            document.getElementById('presensiForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitPresensi();
+            });
+            
+            document.getElementById('searchInput').addEventListener('input', renderTable);
+            document.getElementById('filterProgram').addEventListener('change', renderTable);
+        }
+
+        function submitPresensi() {
+            const formData = {
+                id: Date.now(),
+                tanggal: document.getElementById('tanggal').value,
+                namaSiswa: document.getElementById('namaSiswa').value,
+                program: document.getElementById('program').value,
+                presensi: document.getElementById('presensi').value,
+                setoran: document.getElementById('setoran').value,
+                makhorijul: document.getElementById('makhorijul').value,
+                tajwid: document.getElementById('tajwid').value,
+                timestamp: new Date().toISOString()
+            };
+            
+            presensiData.push(formData);
+            localStorage.setItem('presensiData', JSON.stringify(presensiData));
+            
+            document.getElementById('presensiForm').reset();
+            document.getElementById('tanggal').value = new Date().toISOString().split('T')[0];
+            
+            renderTable();
+            alert('Data presensi berhasil disimpan!');
+        }
+
+        function deleteRecord(id) {
+            if (confirm('Hapus data presensi ini?')) {
+                presensiData = presensiData.filter(item => item.id !== id);
+                localStorage.setItem('presensiData', JSON.stringify(presensiData));
+                renderTable();
+                alert('Data berhasil dihapus!');
+            }
+        }
+
+        // Table Rendering
+        function renderTable() {
+            const tbody = document.getElementById('dataTable');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterProgram = document.getElementById('filterProgram').value;
+            
+            let filteredData = presensiData.filter(item => {
+                const matchesSearch = item.namaSiswa.toLowerCase().includes(searchTerm);
+                const matchesProgram = !filterProgram || item.program === filterProgram;
+                return matchesSearch && matchesProgram;
+            });
+            
+            // Sort by date (newest first)
+            filteredData.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+            
+            tbody.innerHTML = '';
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-4 block"></i>
+                            Tidak ada data presensi
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            filteredData.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition-colors';
+                
+                const presensiClass = getPresensiClass(item.presensi);
+                const setoranClass = getSetoranClass(item.setoran);
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(item.tanggal)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.namaSiswa}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${item.program}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${presensiClass}">${item.presensi}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${setoranClass}">${item.setoran}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full ${getNilaiClass(item.makhorijul)} text-white font-bold">
+                            ${item.makhorijul}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full ${getNilaiClass(item.tajwid)} text-white font-bold">
+                            ${item.tajwid}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${currentUser === 'wali' ? 'hidden' : ''}">
+                        <button onclick="deleteRecord(${item.id})" class="text-red-600 hover:text-red-900 transition-colors">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Utility Functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('id-ID', {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function getPresensiClass(presensi) {
+            switch(presensi) {
+                case 'Hadir': return 'bg-green-100 text-green-800';
+                case 'Sakit': return 'bg-yellow-100 text-yellow-800';
+                case 'Izin': return 'bg-blue-100 text-blue-800';
+                case 'Tanpa Keterangan': return 'bg-red-100 text-red-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function getSetoranClass(setoran) {
+            return setoran === 'Setoran' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+        }
+
+        function getNilaiClass(nilai) {
+            const score = parseInt(nilai);
+            if (score >= 5) return 'bg-green-500';
+            if (score >= 4) return 'bg-blue-500';
+            if (score >= 3) return 'bg-yellow-500';
+            if (score >= 1) return 'bg-orange-500';
+            return 'bg-red-500';
+        }
+
+        // Export Functions
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(16);
+            doc.text('Rekapitulasi Presensi MI Nurul Islam', 20, 20);
+            doc.setFontSize(12);
+            doc.text('Program Amtsilati Unggulan - Tahun Ajaran 2025/2026', 20, 30);
+            
+            let yPosition = 50;
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterProgram = document.getElementById('filterProgram').value;
+            
+            let filteredData = presensiData.filter(item => {
+                const matchesSearch = item.namaSiswa.toLowerCase().includes(searchTerm);
+                const matchesProgram = !filterProgram || item.program === filterProgram;
+                return matchesSearch && matchesProgram;
+            });
+            
+            filteredData.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+            
+            filteredData.forEach(item => {
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                doc.setFontSize(10);
+                doc.text(`${formatDate(item.tanggal)} | ${item.namaSiswa}`, 20, yPosition);
+                doc.text(`${item.program} | ${item.presensi} | ${item.setoran}`, 20, yPosition + 10);
+                doc.text(`Makhorijul Huruf: ${item.makhorijul} | Tajwid: ${item.tajwid}`, 20, yPosition + 20);
+                
+                yPosition += 35;
+            });
+            
+            doc.save('presensi-siswa.pdf');
+        }
+
+        function exportToExcel() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filterProgram = document.getElementById('filterProgram').value;
+            
+            let filteredData = presensiData.filter(item => {
+                const matchesSearch = item.namaSiswa.toLowerCase().includes(searchTerm);
+                const matchesProgram = !filterProgram || item.program === filterProgram;
+                return matchesSearch && matchesProgram;
+            });
+            
+            filteredData.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+            
+            const worksheet = XLSX.utils.json_to_sheet(filteredData.map(item => ({
+                'Tanggal': item.tanggal,
+                'Nama Siswa': item.namaSiswa,
+                'Program': item.program,
+                'Presensi': item.presensi,
+                'Setoran': item.setoran,
+                'Makhorijul Huruf': item.makhorijul,
+                'Tajwid': item.tajwid
+            })));
+            
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Presensi');
+            
+            XLSX.writeFile(workbook, 'presensi-siswa.xlsx');
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96cbe0b4e263ce02',t:'MTc1NDc5MDk5Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
